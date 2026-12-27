@@ -1,0 +1,70 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أوضتنا 🎡</title>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+body{margin:0;min-height:100vh;background:#15102e;color:#fbf5ff;font-family:Tahoma,sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:20px 14px}h2{color:#f3c969}
+button,textarea,select{box-sizing:border-box;width:100%;font:inherit;border:0;border-radius:14px;padding:12px;margin-top:9px}
+button{background:#d63d7e;color:#fff}.c{background:#271c52;border-radius:16px;padding:13px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g button{height:90px;font-size:34px;margin:0}small{opacity:.7}
+</style></head><body><main><small id="st"></small><div id="app"></div></main><script>
+const Q={'الشخصية':['إيه أكتر أكلة بحبها؟','إيه لوني المفضل؟','أنا بحب البحر ولا الجبل؟','أنا صباحي ولا ليلي؟','لو هسافر أي بلد، هختار فين؟','إيه أكتر كلمة بقولها طول الوقت؟'],
+'المشاعر':['لما أكون زعلان، بحب أتكلم ولا أفضل لوحدي؟','إيه أكتر حاجة بتخليني أحس بالأمان؟','لما أكون مضغوط، إيه أفضل طريقة تهديني؟','إيه أكتر حاجة بتخليني أفرح من قلبي؟','إيه أكتر حاجة بخاف أخسرها؟','إيه أكتر صفة بحبها في نفسي؟'],
+'ذكرياتنا':['إيه أحلى ذكرى لينا سوا؟','إيه أول انطباع أخدته عنك؟','إيه أكتر موقف ضحكنا فيه؟','إيه أكتر صورة لينا بحبها؟','إيه الأغنية اللي بتفكرني بيك؟','إيه أكتر موقف حسيت فيه إنك سند ليا؟'],
+'مضحكة':['لو معايا مليون جنيه، أول حاجة هعملها إيه؟','لو بقيت مشهور، هيكون بسبب إيه؟','لو كنت حيوان، هكون إيه؟','إيه الأكلة اللي هبوظها في مسابقة طبخ؟','مين يكسب آخر حتة بيتزا؟','لو حياتي مسلسل، هيكون اسمه إيه؟'],
+'المستقبل':['إيه المشروع اللي نفسي أحققه؟','إيه المهارة اللي نفسي أتعلمها؟','إيه الحاجة اللي نفسي نحققها سوا؟','لو هنفتح مشروع سوا، هيكون إيه؟','إيه الوعد اللي نفسي نوعده لبعض؟','بيت أحلامي شكله إزاي؟'],
+'مركز معايا؟':['إيه حاجة صغيرة بتلاحظها فيا لما أتضايق؟','إيه الموضوع اللي ممكن أتكلم عنه بالساعات؟','إيه عادة عندي مش واخد بالي منها؟','إيه أكتر حاجة تحسن مزاجي فجأة؟','إيه حلم حكيتلك عنه؟','إيه تفصيلة صغيرة حكيتها ومش متوقع إنك فاكرها؟']};
+const T=[['خروجة بالليل','فطار الصبح'],['البحر','الطبيعة'],['مكالمة طويلة','رسايل طول اليوم'],['فيلم سوا','تحديات'],['مفاجآت','تخطيط'],['صور كتير','من غير موبايلات']];
+const W=['قول ٣ حاجات بتحبها في التاني','ابعت أغنية بتفكرك بيه','احكي موقف عمرك ما هتنساه','اختار خروجة نفسك تروحوها سوا','احكي حاجة مضحكة حصلتلك النهارده'];
+const B=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'],N=['معاذ','مريم'];
+const $=i=>document.getElementById(i),app=$('app'),P=new URLSearchParams(location.search),me=P.get('r')?1:0,pick=a=>a[Math.random()*a.length|0];
+let S,cli,id=P.get('r'),b=+P.get('b')||0,D='',key='';
+const fresh=()=>({v:'home',k:0,n:0,q:'',a:[null,null],pts:[0,0],match:0,t:T[0],x:Array(9).fill(''),turn:0,win:[0,0],w:'',jar:[]});
+const save=()=>{try{localStorage.setItem('room',JSON.stringify({id,b,S}))}catch(e){}};
+if(!me){try{const o=JSON.parse(localStorage.getItem('room'));if(o){id=o.id;b=o.b;S=o.S}}catch(e){}id=id||Math.random().toString(36).slice(2,11);S=S||fresh()}
+const pub=(to,d)=>cli&&cli.connected&&cli.publish('oda/'+id+'/'+to,JSON.stringify(d),{qos:1});
+function connect(tries){
+ $('st').textContent='بنتصل…';let ok=false,timer;
+ const c=cli=mqtt.connect(B[b],{connectTimeout:8000,reconnectPeriod:3000});
+ c.on('connect',()=>{ok=true;c.subscribe('oda/'+id+'/'+(me?'g':'h'),()=>{$('st').textContent='متصل ✅';clearInterval(timer);if(me){const hi=()=>pub('h',{t:'hi'});hi();timer=setInterval(()=>S||hi(),2500);setInterval(hi,20000)}else{save();sync()}})});
+ c.on('message',(_,m)=>{const d=JSON.parse(m);if(me){S=d;draw()}else act(1,d)});
+ setTimeout(()=>{if(ok)return;c.end(true);if(!me&&tries<B.length-1){b=(b+1)%B.length;connect(tries+1)}else $('st').textContent='مش قادرين نتصل ❌ جرّبوا باقة الموبايل بدل الواي فاي'},9000);
+}
+function sync(){save();pub('g',S);draw()}
+const send=d=>me?pub('h',d):act(0,d);
+const lines=['012','345','678','036','147','258','048','246'],mark=['❤️','⭐'];
+const won=()=>lines.some(l=>S.x[l[0]]&&[...l].every(i=>S.x[i]==S.x[l[0]]));
+function act(p,d){
+ if(d.t=='go'){S.v=d.v}
+ if(d.t=='know'){S.v='know';S.q=pick(Q[d.c]);S.k=S.n++%2;S.a=[null,null]}
+ if(d.t=='this'){S.v='this';S.t=pick(T);S.a=[null,null]}
+ if(d.t=='ans'&&S.a[p]===null){S.a[p]=d.x;if(S.v=='this'&&S.a[0]!==null&&S.a[1]!==null&&S.a[0]==S.a[1])S.match++}
+ if(d.t=='judge'&&p==S.k&&S.v=='know'){S.pts[1-S.k]+=d.x;S.v='home'}
+ if(d.t=='xo'&&p==S.turn&&!S.x[d.i]&&!won()){S.x[d.i]=mark[p];if(won())S.win[p]++;else S.turn=1-p}
+ if(d.t=='again'){S.x=Array(9).fill('');S.turn=1-S.turn}
+ if(d.t=='spin')S.w=pick(N)+': '+pick(W);
+ if(d.t=='jar'){S.jar.unshift(N[p]+': '+d.x);S.jar=S.jar.slice(0,100)}
+ sync();
+}
+function el(t,x,c,to){const e=document.createElement(t);e.textContent=x||'';if(c)e.className=c;(to||app).append(e);return e}
+const btn=(x,d,to)=>{const e=el('button',x,'',to);e.onclick=()=>typeof d=='function'?d():send(d);return e};
+function box(label,type){const t=el('textarea');t.maxLength=250;t.placeholder=label;t.value=D;t.oninput=()=>D=t.value;btn('ابعت',()=>{const x=t.value.trim();if(x){D='';t.value='';send({t:type,x})}})}
+function draw(){
+ if(!S)return;const k=S.v+S.q+S.n;if(k!=key){key=k;D=''}app.textContent='';
+ if(!me){const link=location.href.split('?')[0]+'?r='+id+'&b='+b;btn('انسخ لينك مريم 🔗',()=>navigator.clipboard.writeText(link).catch(()=>prompt('',link)))}
+ if(S.v!='home')btn('🏠 الرئيسية',{t:'go',v:'home'});
+ const both=S.a[0]!==null&&S.a[1]!==null;
+ if(S.v=='home'){el('h2','أوضتنا 💞');el('div','مين يعرف التاني: معاذ '+S.pts[0]+' | مريم '+S.pts[1]+'\nنقط التوافق: '+S.match,'c');
+  const s=el('select');Object.keys(Q).forEach(c=>el('option',c,'',s));btn('💌 مين يعرف التاني أكتر؟',()=>send({t:'know',c:s.value}));
+  btn('🤔 اختار بين اتنين',{t:'this'});btn('❌⭕ إكس أو',{t:'go',v:'xo'});btn('🎡 عجلة الحظ',{t:'go',v:'wheel'});btn('🫙 برطمان اللحظات',{t:'go',v:'jar'})}
+ if(S.v=='know'){el('h2',S.q);el('p','السؤال عن '+N[S.k]);
+  if(S.a[me]===null)box(me==S.k?'إجابتك الحقيقية':'خمّن الإجابة','ans');else if(!both)el('div','مستنيين '+N[1-me]+' ⏳','c');
+  else{el('div','الإجابة: '+S.a[S.k],'c');el('div','التخمين: '+S.a[1-S.k],'c');if(me==S.k)[['صح',2],['قريب',1],['غلط',0]].forEach(x=>btn(x[0],{t:'judge',x:x[1]}));else el('p',N[S.k]+' بيحكم…')}}
+ if(S.v=='this'){el('h2','اختار في السر');if(S.a[me]===null)S.t.forEach(x=>btn(x,{t:'ans',x}));else if(!both)el('div','مستنيين '+N[1-me]+' ⏳','c');
+  else{el('div','معاذ: '+S.a[0]+'\nمريم: '+S.a[1]+'\n'+(S.a[0]==S.a[1]?'متطابقين! 🎉':'احكوا ليه 😄'),'c');btn('سؤال تاني',{t:'this'})}}
+ if(S.v=='xo'){el('h2',won()?N[S.turn]+' كسب 🎉':'دور '+N[S.turn]+' '+mark[S.turn]);const g=el('div','','g');S.x.forEach((x,i)=>btn(x,{t:'xo',i},g));el('p','معاذ '+S.win[0]+' | مريم '+S.win[1]);btn('العبوا تاني',{t:'again'})}
+ if(S.v=='wheel'){el('h2','🎡 عجلة الحظ');el('div',S.w||'لفّوا العجلة','c');btn('لف',{t:'spin'})}
+ if(S.v=='jar'){el('h2','🫙 برطمان اللحظات');box('اكتب موقف حلو','jar');S.jar.forEach(x=>el('div',x,'c'))}
+}
+if(window.mqtt){connect(0);draw()}else $('st').textContent='الصفحة محتاجة نت';
+</script></body></html>
